@@ -763,7 +763,15 @@ class ColorPalette {
     }
     copyExport(type) { if (type === 'figma') { const size = 100; const colors = this.favorites.length ? this.favorites.map(f => f.hex) : [this.rgbToHex(this.r, this.g, this.b)]; const rects = colors.map((c, i) => `<rect x="${i*(size+20)}" y="0" width="${size}" height="${size}" fill="${c}" rx="12"/>`).join(''); this.fallbackCopy(`<svg width="${colors.length*(size+20)}" height="${size}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`, 'Figma SVG가 복사되었습니다.'); } else { const el = document.getElementById(type === 'css' ? 'exportCssCode' : type === 'tw' ? 'exportTwCode' : 'exportHexCode'); if (el) this.fallbackCopy(el.textContent, '코드가 복사되었습니다!'); } }
 
-    displaySimilarColors() { if (!this.similarColors || typeof findSimilarColors === 'undefined') return; this.similarColors.innerHTML = findSimilarColors(this.r, this.g, this.b, 8).map(({ name, hex }) => `<div class="similar-color-group"><div class="similar-color-item" style="background-color:${hex}" onclick="app.selectSimilarColor('${hex}','${name}')"><div class="similar-color-tooltip"><span class="tooltip-name">${name}</span><span class="tooltip-hex">${hex}</span></div></div><span class="similar-color-label">${name}</span></div>`).join(''); }
+    displaySimilarColors() {
+        if (!this.similarColors || typeof findSimilarColors === 'undefined') return;
+        this.similarColors.innerHTML = findSimilarColors(this.r, this.g, this.b, 8).map(({ name, hex }) => {
+            const safeName = this.sanitizeInput(name);
+            const safeHex = this.sanitizeInput(hex);
+            const clickName = safeName.replace(/'/g, "\\'");
+            return `<div class="similar-color-group"><div class="similar-color-item" style="background-color:${safeHex}" onclick="app.selectSimilarColor('${safeHex}','${clickName}')"><div class="similar-color-tooltip"><span class="tooltip-name">${safeName}</span><span class="tooltip-hex">${safeHex}</span></div></div><span class="similar-color-label">${safeName}</span></div>`;
+        }).join('');
+    }
     selectSimilarColor(hex, name) { this.setColorFromHex(hex); this.showToast(name); }
     rgbToHex(r, g, b) { return '#' + [r, g, b].map(x => { const h = x.toString(16); return h.length === 1 ? '0' + h : h; }).join('').toUpperCase(); }
     
@@ -883,14 +891,17 @@ class ColorPalette {
         for (let idx = 0; idx < sliced.length; idx++) {
             const item = sliced[idx].item;
             const displayName = (this.lang === 'en' && item.name_en) ? item.name_en : item.name;
-            innerHTML += '<div class="search-result-item" onclick="app.setColorFromHex(\'' + item.hex + '\'); app.showToast(\'' + displayName + '\')" ' +
+            const safeDisplayName = this.sanitizeInput(displayName);
+            const clickToastName = safeDisplayName.replace(/'/g, "\\'");
+            const safeHex = this.sanitizeInput(item.hex);
+            innerHTML += '<div class="search-result-item" onclick="app.setColorFromHex(\'' + safeHex + '\'); app.showToast(\'' + clickToastName + '\')" ' +
                          'style="display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; border:1px solid var(--border-color); background:var(--card-bg); cursor:pointer; transition:all 0.2s; box-shadow:0 2px 8px rgba(0,0,0,0.02);" ' +
                          'onmouseover="this.style.transform=\'translateY(-2px)\'; this.style.borderColor=\'var(--accent-color)\';" ' +
                          'onmouseout="this.style.transform=\'none\'; this.style.borderColor=\'var(--border-color)\';">' +
-                         '<div class="search-result-color" style="width:36px; height:36px; border-radius:10px; background-color:' + item.hex + '; border:1px solid rgba(0,0,0,0.05); flex-shrink:0;"></div>' +
+                         '<div class="search-result-color" style="width:36px; height:36px; border-radius:10px; background-color:' + safeHex + '; border:1px solid rgba(0,0,0,0.05); flex-shrink:0;"></div>' +
                          '<div class="search-result-info" style="display:flex; flex-direction:column; gap:2px; overflow:hidden;">' +
-                         '<div class="search-result-name" style="font-weight:800; font-size:14px; color:var(--text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + displayName + '</div>' +
-                         '<div class="search-result-hex" style="font-family:\'Monaco\', monospace; font-size:11px; color:var(--secondary-text);">' + item.hex + '</div>' +
+                         '<div class="search-result-name" style="font-weight:800; font-size:14px; color:var(--text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + safeDisplayName + '</div>' +
+                         '<div class="search-result-hex" style="font-family:\'Monaco\', monospace; font-size:11px; color:var(--secondary-text);">' + safeHex + '</div>' +
                          '</div>' +
                          '</div>';
         }
@@ -926,6 +937,10 @@ class ColorPalette {
             e.preventDefault(); this.adjustColor(1);
         } else if (e.code === 'ArrowDown') {
             e.preventDefault(); this.adjustColor(-1);
+        } else if (e.code === 'ArrowLeft') {
+            if (isInspoTab) { e.preventDefault(); this.inspoPrev(); }
+        } else if (e.code === 'ArrowRight') {
+            if (isInspoTab) { e.preventDefault(); this.inspoNext(); }
         }
     }
 
@@ -938,8 +953,11 @@ class ColorPalette {
         const submitBtn = document.getElementById('btnSubmitFb');
         if (submitBtn) {
             submitBtn.onclick = async () => {
-                const textEl = document.getElementById('fbText'); const rating = this.currentRating || 5; const text = textEl?.value;
-                if (!text) return this.showToast('내용을 입력해주세요.');
+                const textEl = document.getElementById('fbText'); const rating = this.currentRating || 5;
+                const rawText = textEl?.value ? textEl.value.trim() : '';
+                if (!rawText) return this.showToast('내용을 입력해주세요.');
+                if (rawText.length > 1000) return this.showToast('피드백은 1000자 이내로 입력해주세요.');
+                const text = this.sanitizeInput(rawText);
                 this.showToast('피드백이 전송되었습니다. 감사합니다!');
                 document.getElementById('feedbackModal')?.classList.remove('show');
                 if (textEl) textEl.value = '';

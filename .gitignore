@@ -1,15 +1,32 @@
-# Dependencies
+# AI & Assistant files (Strictly Ignored)
+.gemini/
+.claude/
+.cursor/
+.openai/
+*.agent
+*.subagent
+
+# Dependencies & Build
 node_modules/
 package-lock.json
+dist/
+build/
 
-# Environment variables (Crucial!)
+# Environment variables & Keys (Crucial!)
 .env
+.env.*
+!.env.example
 
-# Local Databases / User data
+# Local Databases / User data / Backups
 users_palettes.json
 feedback.json
+data_old.js
+data_restored.js
+*.bak
+*.tmp
 
-# Image uploads
+# Uploads & Temp
+uploads/
 public/uploads/*
 !public/uploads/.gitkeep
 
@@ -18,6 +35,7 @@ public/uploads/*
 .idea/
 .DS_Store
 Thumbs.db
+desktop.ini
 
 # Bot
 DesignPickBot/
