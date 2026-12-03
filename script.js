@@ -209,11 +209,12 @@ class ColorPalette {
         this.lang = lang;
         localStorage.setItem('designpick_lang', lang);
         this.applyLanguage();
-        this.buildColorLibrary();
-        this.buildGuide();
-        this.buildStory();
-        this.renderFavorites();
-        this.displaySimilarColors();
+        const activeTab = document.querySelector('.tab-content.active')?.id;
+        if (activeTab === 'colors') this.buildColorLibrary();
+        else if (activeTab === 'guide') this.buildGuide();
+        else if (activeTab === 'story') this.buildStory();
+        else if (activeTab === 'mypalettes') this.renderFavorites();
+        else if (activeTab === 'fonts') this.renderFonts();
         if (this.colorInput?.value) this.searchColor();
         this.updateColor();
     }
@@ -1400,20 +1401,19 @@ function convertQwertyToKorean(englishText) {
 function findSimilarColors(r, g, b, count = 8) {
     if (typeof designerColors === 'undefined') return [];
     const distances = [];
+    const seen = new Set();
     
-    // designerColors의 모든 색상(210개)에서 유사성 대조군 수집
     for (const colors of Object.values(designerColors)) {
         for (const c of colors) {
+            const hexLower = c.hex.toLowerCase();
+            if (seen.has(hexLower)) continue;
+            seen.add(hexLower);
             const hex = c.hex.replace('#', '');
             const cr = parseInt(hex.substring(0, 2), 16);
             const cg = parseInt(hex.substring(2, 4), 16);
             const cb = parseInt(hex.substring(4, 6), 16);
-            
-            const distance = Math.sqrt((cr - r) ** 2 + (cg - g) ** 2 + (cb - b) ** 2);
-            
-            if (!distances.some(x => x.hex.toLowerCase() === c.hex.toLowerCase())) {
-                distances.push({ name: c.name, name_en: c.name_en, hex: c.hex, distance });
-            }
+            const distance = (cr - r) ** 2 + (cg - g) ** 2 + (cb - b) ** 2;
+            distances.push({ name: c.name, name_en: c.name_en, hex: c.hex, distance });
         }
     }
     
