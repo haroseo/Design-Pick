@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta http-equiv="X-Content-Type-Options" content="nosniff">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
 
     <!-- ✅ 기본 SEO -->
     <title>디자인픽 (Design Pick) | 무료 컬러 피커·팔레트·배색 가이드</title>
@@ -647,8 +649,16 @@
             <div class="colors-wrapper">
                 <!-- Header -->
                 <div class="colors-header-block">
+                    <span class="colors-archive-badge">CURATED COLOR ARCHIVE</span>
                     <h2 data-i18n="nav_library">컬러 라이브러리</h2>
-                    <p class="colors-subtitle" data-i18n="library_subtitle">용도별로 엄선한 프리미엄 색상 컬렉션</p>
+                    <p class="colors-subtitle" data-i18n="library_subtitle">교보문고 서가처럼 체계적으로 분류된 디자이너 엄선 컬러 도록</p>
+                    
+                    <div class="lib-search-bar-wrap" style="margin-top: 20px; display: flex; justify-content: center;">
+                        <div class="lib-search-box" style="position: relative; width: 100%; max-width: 440px;">
+                            <svg style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--secondary-text); pointer-events: none;"><use href="#icon-picker"/></svg>
+                            <input type="text" id="libSearchInput" placeholder="라이브러리 내 색상명 또는 #HEX 검색..." style="width: 100%; padding: 12px 16px 12px 42px; border-radius: 999px; border: 1.5px solid var(--border-color); background: var(--card-bg); color: var(--text-color); font-size: 13px; font-weight: 600; outline: none; transition: border-color 0.2s, box-shadow 0.2s;">
+                        </div>
+                    </div>
                 </div>
                 <!-- Filter Chips -->
                 <div class="lib-filter-chips" id="libFilterChips">

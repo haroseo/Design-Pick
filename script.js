@@ -90,6 +90,11 @@ class ColorPalette {
         this.rgbCopyBtn?.addEventListener('click', () => this.copyToClipboard('rgb'));
         this.colorInput?.addEventListener('input', () => this.searchColor());
         document.getElementById('colorSearchSort')?.addEventListener('change', () => this.searchColor());
+        document.getElementById('libSearchInput')?.addEventListener('input', (e) => {
+            const activeChip = document.querySelector('#libFilterChips .lib-filter-chip.active');
+            const cat = activeChip ? activeChip.getAttribute('onclick')?.match(/'([^']+)'/)?.[1] || 'all' : 'all';
+            this.buildColorLibrary(cat, e.target.value);
+        });
         document.addEventListener('keydown',      (e) => this.handleKeyPress(e));
 
         [['r', this.rItem], ['g', this.gItem], ['b', this.bItem]].forEach(([ch, el]) => {
@@ -517,17 +522,17 @@ class ColorPalette {
         }).join('');
     }
 
-    buildColorLibrary(filterCat = 'all') {
+    buildColorLibrary(filterCat = 'all', searchQuery = '') {
         if (!this.colorLibrary || typeof designerColors === 'undefined') return;
         const trans = uiTranslations[this.lang];
         const meta = { 
-            ui_web:['🖥', trans.cat_ui_web], 
-            brand_global:['🌐', trans.cat_brand_global], 
-            nature:['🌿', trans.cat_nature], 
-            pastel:['🌸', trans.cat_pastel], 
-            neon_modern:['⚡', trans.cat_neon_modern], 
-            earth:['🍂', trans.cat_earth], 
-            monochrome:['⬜', trans.cat_monochrome] 
+            ui_web: { index: 'INDEX 01', icon: '🖥', label: trans.cat_ui_web, desc: this.lang === 'kr' ? '시인성과 사용자 경험을 극대화한 표준 웹 인터페이스 팔레트' : 'Standard Web & UI interface palette for clarity' }, 
+            brand_global: { index: 'INDEX 02', icon: '🌐', label: trans.cat_brand_global, desc: this.lang === 'kr' ? '세계 유수의 빅테크 및 글로벌 브랜드 공식 시그니처 컬러' : 'Iconic signature palettes of global top brands' }, 
+            nature: { index: 'INDEX 03', icon: '🌿', label: trans.cat_nature, desc: this.lang === 'kr' ? '대자연과 식물, 하늘과 바다에서 영감을 얻은 유기적 내추럴 톤' : 'Organic natural tones inspired by earth, sky, and sea' }, 
+            pastel: { index: 'INDEX 04', icon: '🌸', label: trans.cat_pastel, desc: this.lang === 'kr' ? '부드럽고 포근한 온도를 지닌 감성적인 파스텔 에디션' : 'Soft, delicate emotional pastel color collection' }, 
+            neon_modern: { index: 'INDEX 05', icon: '⚡', label: trans.cat_neon_modern, desc: this.lang === 'kr' ? '시선을 단번에 사로잡는 미래지향적 네온 & 사이버 펑크' : 'Futuristic vibrant neon & cyber energy accents' }, 
+            earth: { index: 'INDEX 06', icon: '🍂', label: trans.cat_earth, desc: this.lang === 'kr' ? '차분하고 클래식한 분위기를 연출하는 따뜻한 흙과 직물 톤' : 'Calm, classic warm earth and textile tones' }, 
+            monochrome: { index: 'INDEX 07', icon: '⬜', label: trans.cat_monochrome, desc: this.lang === 'kr' ? '빛과 어둠, 깊이감을 설계하는 모던 미니멀 모노크롬' : 'Essential black, white & neutral monochrome scale' } 
         };
         const chips = document.getElementById('libFilterChips');
         if (chips) {
@@ -541,39 +546,83 @@ class ColorPalette {
                 ['earth', trans.cat_earth],
                 ['monochrome', trans.cat_monochrome]
             ];
-            chips.innerHTML = btns.map(([k,v]) => `<button class="lib-filter-chip ${filterCat===k?'active':''}" onclick="app.buildColorLibrary('${k}')">${v}</button>`).join('');
+            chips.innerHTML = btns.map(([k,v]) => `<button class="lib-filter-chip ${filterCat===k?'active':''}" onclick="app.buildColorLibrary('${k}', document.getElementById('libSearchInput')?.value || '')">${v}</button>`).join('');
         }
+
+        const searchQ = (searchQuery || '').trim().toLowerCase();
         let html = '';
+        let matchedTotal = 0;
+
         for (const [key, colors] of Object.entries(designerColors)) {
             if (filterCat !== 'all' && filterCat !== key) continue;
-            const [icon, label] = meta[key] || ['🎨', key];
+            const categoryMeta = meta[key] || { index: 'INDEX', icon: '🎨', label: key, desc: '' };
             
-            // 'all' 보기 상태에서는 상위 8개 색상만 노출하고 우측에 '전체보기 >' 표시
-            const isAllMode = filterCat === 'all';
-            const displayColors = isAllMode ? colors.slice(0, 8) : colors;
+            // 검색 필터링 적용
+            let filteredColors = colors;
+            if (searchQ) {
+                filteredColors = colors.filter(c => {
+                    const nameKr = (c.name || '').toLowerCase();
+                    const nameEn = (c.name_en || '').toLowerCase();
+                    const hexCode = (c.hex || '').toLowerCase();
+                    return nameKr.includes(searchQ) || nameEn.includes(searchQ) || hexCode.includes(searchQ);
+                });
+            }
+
+            if (filteredColors.length === 0) continue;
+            matchedTotal += filteredColors.length;
+
+            const isAllMode = filterCat === 'all' && !searchQ;
+            const displayColors = isAllMode ? filteredColors.slice(0, 8) : filteredColors;
             
             const viewAllBtn = isAllMode 
-                ? `<span class="view-all-link" style="font-size:12px; font-weight:700; color:var(--accent-color); cursor:pointer; display:flex; align-items:center; gap:4px; user-select:none;" onclick="app.buildColorLibrary('${key}')">${this.lang === 'kr' ? '전체보기' : 'View All'} &gt;</span>` 
+                ? `<span class="view-all-link" onclick="app.buildColorLibrary('${key}')">${this.lang === 'kr' ? '서가 전체보기' : 'View All'} &gt;</span>` 
                 : '';
                 
             html += `
                 <div class="color-category-section">
                     <div class="color-category-header">
-                        <h3 class="color-category-title">
-                            <span>${icon}</span> ${label}
-                        </h3>
+                        <div class="color-category-title-wrap">
+                            <span class="color-category-index">${categoryMeta.index}</span>
+                            <h3 class="color-category-title">
+                                <span>${categoryMeta.icon}</span> ${categoryMeta.label}
+                                <span class="color-count-tag">${filteredColors.length} Colors</span>
+                            </h3>
+                            <p style="margin: 0; font-size: 13px; color: var(--secondary-text); line-height: 1.4;">${categoryMeta.desc}</p>
+                        </div>
                         ${viewAllBtn}
                     </div>
                     <div class="color-category-grid">
                         ${displayColors.map(c => {
                             const displayName = (this.lang === 'en' && c.name_en) ? c.name_en : c.name;
-                            return `<div class="color-library-item" onclick="app.openColorDetail('${displayName}','${c.hex}')"><div class="color-library-box" style="background-color:${c.hex}"><div class="color-library-info-popup"><div class="color-library-hex">${c.hex}</div><div class="color-library-popup-label">Details →</div></div></div><div class="color-library-name">${this.sanitizeInput(displayName)}</div></div>`;
+                            const subName = (this.lang === 'en') ? c.name : (c.name_en || '');
+                            const safeDisplayName = this.sanitizeInput(displayName);
+                            const safeSubName = this.sanitizeInput(subName);
+                            const clickName = safeDisplayName.replace(/'/g, "\\'");
+                            return `
+                                <div class="color-library-item" onclick="app.openColorDetail('${clickName}','${c.hex}')">
+                                    <div class="color-library-box" style="background-color:${c.hex}">
+                                        <div class="color-library-info-popup">
+                                            <div class="color-library-hex">${c.hex}</div>
+                                            <div class="color-library-popup-label">상세 도록 →</div>
+                                        </div>
+                                    </div>
+                                    <div class="color-card-meta">
+                                        <div class="color-card-title">${safeDisplayName}</div>
+                                        <div class="color-card-en">${safeSubName}</div>
+                                        <div class="color-card-footer">
+                                            <span class="color-card-hex-badge">${c.hex}</span>
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--secondary-text); opacity:0.6;"><polyline points="9 18 15 12 9 6"/></svg>
+                                        </div>
+                                    </div>
+                                </div>`;
                         }).join('')}
                     </div>
                 </div>
             `;
         }
-        this.colorLibrary.innerHTML = html || '<div style="padding:40px;text-align:center;color:#999;">결과가 없습니다.</div>';
+
+        const emptyMsg = this.lang === 'kr' ? '해당 조건에 맞는 색상이 서가에 없습니다.' : 'No matching colors found in archive.';
+        this.colorLibrary.innerHTML = html || `<div style="padding:60px 20px; text-align:center; color:var(--secondary-text); font-weight:700;">${emptyMsg}</div>`;
     }
 
     openColorDetail(name, hex) {
