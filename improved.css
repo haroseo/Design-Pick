@@ -427,13 +427,14 @@ h2 {
 .icon-indicator { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; color: #444; }
 
 /* Picker Favorites Button */
-.name-fav-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
-.color-name-display { margin-bottom: 0 !important; flex: 1; min-height: 48px; background: #f5f5f7; border-radius: 12px; display: flex; align-items: center; padding: 0 16px; font-weight: 800; font-size: 16px; color: #111; }
+.name-fav-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.color-name-display { margin-bottom: 0 !important; flex: 1; min-height: 46px; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 12px; display: flex; align-items: center; padding: 0 16px; font-weight: 800; font-size: 15px; color: var(--text-color); }
 .fav-btn {
-    width: 44px; height: 44px; border-radius: 50%; border: 1px solid #eee; background: #fff; color: #ccc; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); transition: all 0.2s;
+    width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--tab-inactive); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.fav-btn.active { color: #FF3B30; border-color: #FF3B30; }
-.fav-btn:hover { transform: scale(1.1); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+.fav-btn.active { color: #FF3B30; border-color: rgba(255, 59, 48, 0.4); background: rgba(255, 59, 48, 0.12); }
+.fav-btn:hover { transform: scale(1.06); color: #FF3B30; border-color: rgba(255, 59, 48, 0.35); }
+.fav-btn:active { transform: scale(0.94); }
 .fav-btn svg { width: 18px; height: 18px; fill: currentColor; }
 
 /* Large Export Modal */
