@@ -89,6 +89,18 @@ class ColorPalette {
         this.hexCopyBtn?.addEventListener('click', () => this.copyToClipboard('hex'));
         this.rgbCopyBtn?.addEventListener('click', () => this.copyToClipboard('rgb'));
         this.colorInput?.addEventListener('input', () => this.searchColor());
+        document.getElementById('hexInputSync')?.addEventListener('change', (e) => {
+            const val = e.target.value.trim();
+            const rgb = this.hexToRgb(val.startsWith('#') ? val : '#' + val);
+            if (rgb) { this.r = rgb.r; this.g = rgb.g; this.b = rgb.b; this.isRouletting = false; this.updateColor(); }
+        });
+        document.getElementById('cmykInputSync')?.addEventListener('change', (e) => {
+            const nums = e.target.value.match(/\d+/g);
+            if (nums && nums.length >= 4) {
+                const rgb = this.cmykToRgb(parseInt(nums[0]), parseInt(nums[1]), parseInt(nums[2]), parseInt(nums[3]));
+                this.r = rgb.r; this.g = rgb.g; this.b = rgb.b; this.isRouletting = false; this.updateColor();
+            }
+        });
         document.getElementById('colorSearchSort')?.addEventListener('change', () => this.searchColor());
         document.getElementById('libSearchInput')?.addEventListener('input', (e) => {
             const activeChip = document.querySelector('#libFilterChips .lib-filter-chip.active');
@@ -183,7 +195,13 @@ class ColorPalette {
         this.lang = lang;
         localStorage.setItem('designpick_lang', lang);
         this.applyLanguage();
-        this.buildColorLibrary(); 
+        this.buildColorLibrary();
+        this.buildGuide();
+        this.buildStory();
+        this.renderFavorites();
+        this.displaySimilarColors();
+        if (this.colorInput?.value) this.searchColor();
+        this.updateColor();
     }
 
     applyLanguage() {
@@ -314,6 +332,13 @@ class ColorPalette {
         });
         if (this.colorDisplay) this.colorDisplay.style.backgroundColor = `rgb(${this.r}, ${this.g}, ${this.b})`;
         if (this.hexValue) this.hexValue.textContent = hex;
+        const hexSync = document.getElementById('hexInputSync');
+        if (hexSync && document.activeElement !== hexSync) hexSync.value = hex;
+        const cmykSync = document.getElementById('cmykInputSync');
+        if (cmykSync && document.activeElement !== cmykSync) {
+            const cmyk = this.rgbToCmyk(this.r, this.g, this.b);
+            cmykSync.value = `${cmyk.c}, ${cmyk.m}, ${cmyk.y}, ${cmyk.k}`;
+        }
         if (this.rValue) this.rValue.textContent = this.r;
         if (this.gValue) this.gValue.textContent = this.g;
         if (this.bValue) this.bValue.textContent = this.b;
@@ -525,14 +550,16 @@ class ColorPalette {
     buildColorLibrary(filterCat = 'all', searchQuery = '') {
         if (!this.colorLibrary || typeof designerColors === 'undefined') return;
         const trans = uiTranslations[this.lang];
+        const svgDot = (c) => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};flex-shrink:0;"></span>`;
         const meta = { 
-            ui_web: { index: 'INDEX 01', icon: '🖥', label: trans.cat_ui_web, desc: this.lang === 'kr' ? '시인성과 사용자 경험을 극대화한 표준 웹 인터페이스 팔레트' : 'Standard Web & UI interface palette for clarity' }, 
-            brand_global: { index: 'INDEX 02', icon: '🌐', label: trans.cat_brand_global, desc: this.lang === 'kr' ? '세계 유수의 빅테크 및 글로벌 브랜드 공식 시그니처 컬러' : 'Iconic signature palettes of global top brands' }, 
-            nature: { index: 'INDEX 03', icon: '🌿', label: trans.cat_nature, desc: this.lang === 'kr' ? '대자연과 식물, 하늘과 바다에서 영감을 얻은 유기적 내추럴 톤' : 'Organic natural tones inspired by earth, sky, and sea' }, 
-            pastel: { index: 'INDEX 04', icon: '🌸', label: trans.cat_pastel, desc: this.lang === 'kr' ? '부드럽고 포근한 온도를 지닌 감성적인 파스텔 에디션' : 'Soft, delicate emotional pastel color collection' }, 
-            neon_modern: { index: 'INDEX 05', icon: '⚡', label: trans.cat_neon_modern, desc: this.lang === 'kr' ? '시선을 단번에 사로잡는 미래지향적 네온 & 사이버 펑크' : 'Futuristic vibrant neon & cyber energy accents' }, 
-            earth: { index: 'INDEX 06', icon: '🍂', label: trans.cat_earth, desc: this.lang === 'kr' ? '차분하고 클래식한 분위기를 연출하는 따뜻한 흙과 직물 톤' : 'Calm, classic warm earth and textile tones' }, 
-            monochrome: { index: 'INDEX 07', icon: '⬜', label: trans.cat_monochrome, desc: this.lang === 'kr' ? '빛과 어둠, 깊이감을 설계하는 모던 미니멀 모노크롬' : 'Essential black, white & neutral monochrome scale' } 
+            ui_web: { index: 'INDEX 01', icon: svgDot('#3B82F6'), label: trans.cat_ui_web, desc: this.lang === 'kr' ? '시인성과 사용자 경험을 극대화한 표준 웹 인터페이스 팔레트' : 'Standard Web & UI interface palette for clarity' }, 
+            brand_global: { index: 'INDEX 02', icon: svgDot('#4F46E5'), label: trans.cat_brand_global, desc: this.lang === 'kr' ? '세계 유수의 빅테크 및 글로벌 브랜드 공식 시그니처 컬러' : 'Iconic signature palettes of global top brands' }, 
+            nature: { index: 'INDEX 03', icon: svgDot('#10B981'), label: trans.cat_nature, desc: this.lang === 'kr' ? '대자연과 식물, 하늘과 바다에서 영감을 얻은 유기적 내추럴 톤' : 'Organic natural tones inspired by earth, sky, and sea' }, 
+            pastel: { index: 'INDEX 04', icon: svgDot('#F472B6'), label: trans.cat_pastel, desc: this.lang === 'kr' ? '부드럽고 포근한 온도를 지닌 감성적인 파스텔 에디션' : 'Soft, delicate emotional pastel color collection' }, 
+            neon_modern: { index: 'INDEX 05', icon: svgDot('#06B6D4'), label: trans.cat_neon_modern, desc: this.lang === 'kr' ? '시선을 단번에 사로잡는 미래지향적 네온 & 사이버 펑크' : 'Futuristic vibrant neon & cyber energy accents' }, 
+            earth: { index: 'INDEX 06', icon: svgDot('#B45309'), label: trans.cat_earth, desc: this.lang === 'kr' ? '차분하고 클래식한 분위기를 연출하는 따뜻한 흙과 직물 톤' : 'Calm, classic warm earth and textile tones' }, 
+            monochrome: { index: 'INDEX 07', icon: svgDot('#6B7280'), label: trans.cat_monochrome, desc: this.lang === 'kr' ? '빛과 어둠, 깊이감을 설계하는 모던 미니멀 모노크롬' : 'Essential black, white & neutral monochrome scale' },
+            material_flat: { index: 'INDEX 08', icon: svgDot('#8B5CF6'), label: trans.cat_material_flat || 'Material & Flat', desc: this.lang === 'kr' ? '모던 앱과 플랫 디자인을 위한 선명한 머티리얼 팔레트' : 'Vibrant Material and Flat UI color system' }
         };
         const chips = document.getElementById('libFilterChips');
         if (chips) {
@@ -750,14 +777,39 @@ class ColorPalette {
 
     shareCurrentColor() { const url = window.location.href; this.fallbackCopy(url, '공유 링크가 복사되었습니다!'); }
 
-    loadStorage() {
+    async loadStorage() {
         this.history = JSON.parse(localStorage.getItem('designpick_history') || '[]');
         let savedFavs = JSON.parse(localStorage.getItem('designpick_favs') || '[]');
+        if ('caches' in window) {
+            try {
+                const cache = await caches.open('designpick-cache-v1');
+                const favRes = await cache.match('/_cache/favorites.json');
+                if (favRes) {
+                    const cachedFavs = await favRes.json();
+                    if (Array.isArray(cachedFavs) && cachedFavs.length > 0) savedFavs = cachedFavs;
+                }
+                const histRes = await cache.match('/_cache/history.json');
+                if (histRes) {
+                    const cachedHist = await histRes.json();
+                    if (Array.isArray(cachedHist) && cachedHist.length > 0) this.history = cachedHist;
+                }
+            } catch (e) {}
+        }
         this.favorites = savedFavs.map(f => ({ hex: f.hex, name: f.name, isStarred: f.isStarred || false, category: f.category || this.getCategoryFromRgb(...Object.values(this.hexToRgb(f.hex))), createdAt: f.createdAt || Date.now() }));
         this.renderHistory(); this.renderFavorites();
     }
-    saveLocalHistory() { localStorage.setItem('designpick_history', JSON.stringify(this.history)); }
-    saveLocalFavorites() { localStorage.setItem('designpick_favs', JSON.stringify(this.favorites)); }
+    saveLocalHistory() {
+        localStorage.setItem('designpick_history', JSON.stringify(this.history));
+        if ('caches' in window) {
+            caches.open('designpick-cache-v1').then(c => c.put('/_cache/history.json', new Response(JSON.stringify(this.history), { headers: { 'Content-Type': 'application/json' } }))).catch(() => {});
+        }
+    }
+    saveLocalFavorites() {
+        localStorage.setItem('designpick_favs', JSON.stringify(this.favorites));
+        if ('caches' in window) {
+            caches.open('designpick-cache-v1').then(c => c.put('/_cache/favorites.json', new Response(JSON.stringify(this.favorites), { headers: { 'Content-Type': 'application/json' } }))).catch(() => {});
+        }
+    }
 
     addToHistory(hex) {
         if (this.isRouletting || this.reelRunning || this.history[0] === hex) return;
@@ -836,6 +888,27 @@ class ColorPalette {
     }
 
     hexToRgb(hex) { const r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex); return r ? { r: parseInt(r[1], 16), g: parseInt(r[2], 16), b: parseInt(r[3], 16) } : null; }
+    rgbToCmyk(r, g, b) {
+        const k = Math.min(1 - r / 255, 1 - g / 255, 1 - b / 255);
+        if (k === 1) return { c: 0, m: 0, y: 0, k: 100 };
+        return {
+            c: Math.round((1 - r / 255 - k) / (1 - k) * 100),
+            m: Math.round((1 - g / 255 - k) / (1 - k) * 100),
+            y: Math.round((1 - b / 255 - k) / (1 - k) * 100),
+            k: Math.round(k * 100)
+        };
+    }
+    cmykToRgb(c, m, y, k) {
+        c = Math.max(0, Math.min(100, c)) / 100;
+        m = Math.max(0, Math.min(100, m)) / 100;
+        y = Math.max(0, Math.min(100, y)) / 100;
+        k = Math.max(0, Math.min(100, k)) / 100;
+        return {
+            r: Math.round(255 * (1 - c) * (1 - k)),
+            g: Math.round(255 * (1 - m) * (1 - k)),
+            b: Math.round(255 * (1 - y) * (1 - k))
+        };
+    }
     setColorFromHex(hex) { if (!hex) return; try { this.playClickSound(); } catch(e) {} const rgb = this.hexToRgb(hex); if (rgb) { this.r = rgb.r; this.g = rgb.g; this.b = rgb.b; this.selectedChannel = null; this.isRouletting = false; this.updateColor(); } }
     reset() { this.r = this.g = this.b = 0; this.updateColor(); this.showToast('리셋되었습니다'); setTimeout(() => this.startRoulette(), 300); }
     copyToClipboard(type) { this.fallbackCopy(type === 'hex' ? (this.hexValue?.textContent||'') : `rgb(${this.r}, ${this.g}, ${this.b})`, type === 'hex' ? 'HEX 복사됨' : 'RGB 복사됨'); }
@@ -849,6 +922,33 @@ class ColorPalette {
         }
 
         const q = queryVal.toLowerCase();
+        // RGB 또는 CMYK 직접 입력 파싱
+        let targetRgbQuery = null;
+        const cmykMatch = q.match(/^cmyk\s*\(?\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*\)?$/i) ||
+                          (!q.startsWith('rgb') && q.match(/^(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})$/));
+        const rgbMatch = q.match(/^rgb\s*\(?\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*\)?$/i) ||
+                         (!cmykMatch && q.match(/^(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})$/));
+        if (cmykMatch) {
+            targetRgbQuery = this.cmykToRgb(parseInt(cmykMatch[1]), parseInt(cmykMatch[2]), parseInt(cmykMatch[3]), parseInt(cmykMatch[4]));
+        } else if (rgbMatch) {
+            targetRgbQuery = {
+                r: Math.min(255, parseInt(rgbMatch[1])),
+                g: Math.min(255, parseInt(rgbMatch[2])),
+                b: Math.min(255, parseInt(rgbMatch[3]))
+            };
+        }
+        if (targetRgbQuery && typeof findSimilarColors !== 'undefined') {
+            const exactHex = this.rgbToHex(targetRgbQuery.r, targetRgbQuery.g, targetRgbQuery.b);
+            const similar = findSimilarColors(targetRgbQuery.r, targetRgbQuery.g, targetRgbQuery.b, 15);
+            const combined = [{ name: (this.lang === 'kr' ? '입력값' : 'Input') + ` (${exactHex})`, name_en: `Input (${exactHex})`, hex: exactHex }, ...similar];
+            this.searchResults.innerHTML = combined.map(item => {
+                const displayName = (this.lang === 'en' && item.name_en) ? item.name_en : item.name;
+                const safeName = this.sanitizeInput(displayName);
+                const clickName = safeName.replace(/'/g, "\\'");
+                return `<div class="search-result-item" onclick="app.setColorFromHex('${item.hex}'); app.showToast('${clickName}')" style="display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; border:1px solid var(--border-color); background:var(--card-bg); cursor:pointer; transition:all 0.2s;"><div style="width:36px; height:36px; border-radius:10px; background-color:${item.hex}; border:1px solid rgba(0,0,0,0.05); flex-shrink:0;"></div><div style="display:flex; flex-direction:column; gap:2px; overflow:hidden;"><div style="font-weight:800; font-size:14px; color:var(--text-color); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${safeName}</div><div style="font-family:'Monaco', monospace; font-size:11px; color:var(--secondary-text);">${item.hex}</div></div></div>`;
+            }).join('');
+            return;
+        }
         // 영타 오타 한글 보정 변환값 구하기 (예: rkdmf -> 가을)
         const korQ = convertQwertyToKorean(queryVal).toLowerCase();
         const sortSelect = document.getElementById('colorSearchSort');
