@@ -89,17 +89,31 @@ class ColorPalette {
         this.hexCopyBtn?.addEventListener('click', () => this.copyToClipboard('hex'));
         this.rgbCopyBtn?.addEventListener('click', () => this.copyToClipboard('rgb'));
         this.colorInput?.addEventListener('input', () => this.searchColor());
-        document.getElementById('hexInputSync')?.addEventListener('change', (e) => {
+        const syncLibFields = (r, g, b, source) => {
+            const hex = this.rgbToHex(r, g, b);
+            const cmyk = this.rgbToCmyk(r, g, b);
+            const sw = document.getElementById('libSyncSwatch');
+            if (sw) sw.style.background = hex;
+            if (source !== 'rgb') { const el = document.getElementById('libRgbSync'); if (el) el.value = `${r}, ${g}, ${b}`; }
+            if (source !== 'cmyk') { const el = document.getElementById('libCmykSync'); if (el) el.value = `${cmyk.c}, ${cmyk.m}, ${cmyk.y}, ${cmyk.k}`; }
+            if (source !== 'hex') { const el = document.getElementById('libHexSync'); if (el) el.value = hex; }
+        };
+        document.getElementById('libRgbSync')?.addEventListener('input', (e) => {
+            const nums = e.target.value.match(/\d+/g);
+            if (nums && nums.length >= 3) syncLibFields(Math.min(255, +nums[0]), Math.min(255, +nums[1]), Math.min(255, +nums[2]), 'rgb');
+        });
+        document.getElementById('libCmykSync')?.addEventListener('input', (e) => {
+            const nums = e.target.value.match(/\d+/g);
+            if (nums && nums.length >= 4) { const rgb = this.cmykToRgb(+nums[0], +nums[1], +nums[2], +nums[3]); syncLibFields(rgb.r, rgb.g, rgb.b, 'cmyk'); }
+        });
+        document.getElementById('libHexSync')?.addEventListener('input', (e) => {
             const val = e.target.value.trim();
             const rgb = this.hexToRgb(val.startsWith('#') ? val : '#' + val);
-            if (rgb) { this.r = rgb.r; this.g = rgb.g; this.b = rgb.b; this.isRouletting = false; this.updateColor(); }
+            if (rgb) syncLibFields(rgb.r, rgb.g, rgb.b, 'hex');
         });
-        document.getElementById('cmykInputSync')?.addEventListener('change', (e) => {
-            const nums = e.target.value.match(/\d+/g);
-            if (nums && nums.length >= 4) {
-                const rgb = this.cmykToRgb(parseInt(nums[0]), parseInt(nums[1]), parseInt(nums[2]), parseInt(nums[3]));
-                this.r = rgb.r; this.g = rgb.g; this.b = rgb.b; this.isRouletting = false; this.updateColor();
-            }
+        document.getElementById('libSyncSwatch')?.addEventListener('click', () => {
+            const hex = document.getElementById('libHexSync')?.value;
+            if (hex) { this.setColorFromHex(hex); this.switchTab('picker'); }
         });
         document.getElementById('colorSearchSort')?.addEventListener('change', () => this.searchColor());
         document.getElementById('libSearchInput')?.addEventListener('input', (e) => {
@@ -476,7 +490,8 @@ class ColorPalette {
         const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
         const category = this.lang === 'kr' ? d.category : (d.category_en || d.category);
         const desc = this.lang === 'kr' ? d.description : (d.description_en || d.description);
-        set('inspoNumber', d.id); set('inspoCategory', category); set('inspoTitle', d.name); set('inspoDesc', desc);
+        const numStr = String(d.id).padStart(2, '0');
+        set('inspoNumber', numStr); set('inspoCategory', category); set('inspoTitle', d.name); set('inspoDesc', desc);
         const c0 = d.colors[0] || {}; const c1 = d.colors[1] || {};
         const b = document.getElementById('swatchBack'); const f = document.getElementById('swatchFront');
         if (b) b.style.backgroundColor = c0.hex || '#fff'; if (f) f.style.backgroundColor = c1.hex || '#000';
@@ -486,6 +501,32 @@ class ColorPalette {
     }
     inspoNext() { if (typeof designCards === 'undefined') return; this.showInspoCard((this.todayIndex + 1) % designCards.length); }
     inspoPrev() { if (typeof designCards === 'undefined') return; this.showInspoCard((this.todayIndex - 1 + designCards.length) % designCards.length); }
+    toggleTodayGrid(forceState) {
+        const overlay = document.getElementById('todayGridOverlay');
+        const list = document.getElementById('todayGridList');
+        if (!overlay || !list || typeof designCards === 'undefined') return;
+        const show = forceState !== undefined ? forceState : overlay.style.display === 'none';
+        if (show) {
+            list.innerHTML = designCards.map((d, idx) => {
+                const c0 = d.colors[0]?.hex || '#111';
+                const c1 = d.colors[1]?.hex || '#fff';
+                const cat = this.lang === 'kr' ? d.category : (d.category_en || d.category);
+                return `<div onclick="app.showInspoCard(${idx}); app.toggleTodayGrid(false);" style="background:var(--card-bg); border:1px solid var(--border-color); border-radius:16px; overflow:hidden; cursor:pointer; transition:transform 0.2s;">
+                    <div style="height:100px; display:flex;">
+                        <div style="flex:1; background:${c0};"></div>
+                        <div style="flex:1; background:${c1};"></div>
+                    </div>
+                    <div style="padding:14px;">
+                        <div style="font-size:11px; font-weight:800; color:var(--accent-color);">${String(d.id).padStart(2, '0')} · ${cat}</div>
+                        <div style="font-size:16px; font-weight:800; color:var(--text-color); margin-top:4px;">${d.name}</div>
+                    </div>
+                </div>`;
+            }).join('');
+            overlay.style.display = 'block';
+        } else {
+            overlay.style.display = 'none';
+        }
+    }
     inspoPickColor(colorIdx) {
         if (typeof designCards === 'undefined') return;
         const d = designCards[this.todayIndex]; if (!d || !d.colors[colorIdx]) return;
@@ -551,28 +592,28 @@ class ColorPalette {
         if (!this.colorLibrary || typeof designerColors === 'undefined') return;
         const trans = uiTranslations[this.lang];
         const svgDot = (c) => `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};flex-shrink:0;"></span>`;
+        const isKr = this.lang === 'kr';
         const meta = { 
-            ui_web: { index: 'INDEX 01', icon: svgDot('#3B82F6'), label: trans.cat_ui_web, desc: this.lang === 'kr' ? '시인성과 사용자 경험을 극대화한 표준 웹 인터페이스 팔레트' : 'Standard Web & UI interface palette for clarity' }, 
-            brand_global: { index: 'INDEX 02', icon: svgDot('#4F46E5'), label: trans.cat_brand_global, desc: this.lang === 'kr' ? '세계 유수의 빅테크 및 글로벌 브랜드 공식 시그니처 컬러' : 'Iconic signature palettes of global top brands' }, 
-            nature: { index: 'INDEX 03', icon: svgDot('#10B981'), label: trans.cat_nature, desc: this.lang === 'kr' ? '대자연과 식물, 하늘과 바다에서 영감을 얻은 유기적 내추럴 톤' : 'Organic natural tones inspired by earth, sky, and sea' }, 
-            pastel: { index: 'INDEX 04', icon: svgDot('#F472B6'), label: trans.cat_pastel, desc: this.lang === 'kr' ? '부드럽고 포근한 온도를 지닌 감성적인 파스텔 에디션' : 'Soft, delicate emotional pastel color collection' }, 
-            neon_modern: { index: 'INDEX 05', icon: svgDot('#06B6D4'), label: trans.cat_neon_modern, desc: this.lang === 'kr' ? '시선을 단번에 사로잡는 미래지향적 네온 & 사이버 펑크' : 'Futuristic vibrant neon & cyber energy accents' }, 
-            earth: { index: 'INDEX 06', icon: svgDot('#B45309'), label: trans.cat_earth, desc: this.lang === 'kr' ? '차분하고 클래식한 분위기를 연출하는 따뜻한 흙과 직물 톤' : 'Calm, classic warm earth and textile tones' }, 
-            monochrome: { index: 'INDEX 07', icon: svgDot('#6B7280'), label: trans.cat_monochrome, desc: this.lang === 'kr' ? '빛과 어둠, 깊이감을 설계하는 모던 미니멀 모노크롬' : 'Essential black, white & neutral monochrome scale' },
-            material_flat: { index: 'INDEX 08', icon: svgDot('#8B5CF6'), label: trans.cat_material_flat || 'Material & Flat', desc: this.lang === 'kr' ? '모던 앱과 플랫 디자인을 위한 선명한 머티리얼 팔레트' : 'Vibrant Material and Flat UI color system' }
+            ui_web: { icon: svgDot('#3B82F6'), label: trans.cat_ui_web, desc: isKr ? '시인성과 사용자 경험을 극대화한 표준 웹 인터페이스 팔레트' : 'Standard Web & UI interface palette for clarity' }, 
+            brand_global: { icon: svgDot('#4F46E5'), label: trans.cat_brand_global, desc: isKr ? '세계 유수의 빅테크 및 글로벌 브랜드 공식 시그니처 컬러' : 'Iconic signature palettes of global top brands' }, 
+            nature: { icon: svgDot('#10B981'), label: trans.cat_nature, desc: isKr ? '대자연과 식물, 하늘과 바다에서 영감을 얻은 유기적 내추럴 톤' : 'Organic natural tones inspired by earth, sky, and sea' }, 
+            pastel: { icon: svgDot('#F472B6'), label: trans.cat_pastel, desc: isKr ? '부드럽고 포근한 온도를 지닌 감성적인 파스텔 에디션' : 'Soft, delicate emotional pastel color collection' }, 
+            neon_modern: { icon: svgDot('#06B6D4'), label: trans.cat_neon_modern, desc: isKr ? '시선을 단번에 사로잡는 미래지향적 네온 & 사이버 펑크' : 'Futuristic vibrant neon & cyber energy accents' }, 
+            earth: { icon: svgDot('#B45309'), label: trans.cat_earth, desc: isKr ? '차분하고 클래식한 분위기를 연출하는 따뜻한 흙과 직물 톤' : 'Calm, classic warm earth and textile tones' }, 
+            monochrome: { icon: svgDot('#6B7280'), label: trans.cat_monochrome, desc: isKr ? '빛과 어둠, 깊이감을 설계하는 모던 미니멀 모노크롬' : 'Essential black, white & neutral monochrome scale' },
+            material_flat: { icon: svgDot('#8B5CF6'), label: isKr ? '머티리얼 & 플랫' : 'Material & Flat', desc: isKr ? '모던 앱과 플랫 디자인을 위한 선명한 머티리얼 팔레트' : 'Vibrant Material and Flat UI color system' },
+            nordic_minimal: { icon: svgDot('#94A3B8'), label: isKr ? '노르딕 미니멀' : 'Nordic Minimal', desc: isKr ? '북유럽 인테리어와 미니멀리즘의 차분한 뉴트럴 톤' : 'Calm Scandinavian neutral & minimal tones' },
+            retro_vintage: { icon: svgDot('#D97706'), label: isKr ? '레트로 빈티지' : 'Retro Vintage', desc: isKr ? '70~80년대 아날로그 감성을 담은 따뜻한 빈티지 컬러' : 'Warm analog 70s-80s vintage palette' },
+            luxury_dark: { icon: svgDot('#312E81'), label: isKr ? '럭셔리 다크' : 'Luxury Dark', desc: isKr ? '하이엔드 브랜드와 다크 모드에 어울리는 딥 다크 톤' : 'Deep sophisticated tones for luxury & dark UI' },
+            botanical_floral: { icon: svgDot('#EC4899'), label: isKr ? '보태니컬 플로럴' : 'Botanical Floral', desc: isKr ? '꽃잎과 정원의 생기를 담은 화사한 플로럴 팔레트' : 'Vibrant floral tones inspired by botanical gardens' },
+            ocean_sky: { icon: svgDot('#0284C7'), label: isKr ? '오션 & 스카이' : 'Ocean & Sky', desc: isKr ? '청량한 바다와 맑은 하늘의 스펙트럼' : 'Refreshing spectrum of ocean depths and clear skies' },
+            cyber_tech: { icon: svgDot('#7C3AED'), label: isKr ? '사이버 테크' : 'Cyber Tech', desc: isKr ? 'AI, 메타버스, 차세대 테크 프로덕트를 위한 하이테크 톤' : 'High-tech tones for AI & next-gen products' },
+            warm_bakery: { icon: svgDot('#F59E0B'), label: isKr ? '웜 베이커리' : 'Warm Bakery', desc: isKr ? '크림, 캐러멜, 구운 빵처럼 포근하고 식욕을 돋우는 색감' : 'Cozy, appetizing cream & caramel tones' },
+            jewel_royal: { icon: svgDot('#BE123C'), label: isKr ? '주얼 & 로얄' : 'Jewel & Royal', desc: isKr ? '루비, 사파이어, 에메랄드처럼 깊고 고귀한 보석 톤' : 'Rich, regal gemstone-inspired colors' }
         };
         const chips = document.getElementById('libFilterChips');
         if (chips) {
-            const btns = [
-                ['all', trans.cat_all], 
-                ['ui_web', trans.cat_ui_web], 
-                ['brand_global', trans.cat_brand_global], 
-                ['nature', trans.cat_nature], 
-                ['pastel', trans.cat_pastel], 
-                ['neon_modern', trans.cat_neon_modern],
-                ['earth', trans.cat_earth],
-                ['monochrome', trans.cat_monochrome]
-            ];
+            const btns = [['all', trans.cat_all], ...Object.entries(meta).map(([k, v]) => [k, v.label])];
             chips.innerHTML = btns.map(([k,v]) => `<button class="lib-filter-chip ${filterCat===k?'active':''}" onclick="app.buildColorLibrary('${k}', document.getElementById('libSearchInput')?.value || '')">${v}</button>`).join('');
         }
 
@@ -599,17 +640,16 @@ class ColorPalette {
             matchedTotal += filteredColors.length;
 
             const isAllMode = filterCat === 'all' && !searchQ;
-            const displayColors = isAllMode ? filteredColors.slice(0, 8) : filteredColors;
+            const displayColors = isAllMode ? filteredColors.slice(0, 8) : filteredColors.slice(0, 60);
             
             const viewAllBtn = isAllMode 
-                ? `<span class="view-all-link" onclick="app.buildColorLibrary('${key}')">${this.lang === 'kr' ? '서가 전체보기' : 'View All'} &gt;</span>` 
+                ? `<span class="view-all-link" onclick="app.buildColorLibrary('${key}')">${this.lang === 'kr' ? '전체보기' : 'View All'} &gt;</span>` 
                 : '';
                 
             html += `
                 <div class="color-category-section">
                     <div class="color-category-header">
                         <div class="color-category-title-wrap">
-                            <span class="color-category-index">${categoryMeta.index}</span>
                             <h3 class="color-category-title">
                                 <span>${categoryMeta.icon}</span> ${categoryMeta.label}
                                 <span class="color-count-tag">${filteredColors.length} Colors</span>

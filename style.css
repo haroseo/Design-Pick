@@ -2,32 +2,35 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 :root {
-    --bg-color: #f5f5f7;
-    --text-color: #333;
-    --navbar-bg: rgba(255, 255, 255, 0.9);
-    --border-color: rgba(0, 0, 0, 0.08);
-    --card-bg: #ffffff;
-    --tab-inactive: #999;
-    --tab-hover-bg: rgba(0,0,0,0.04);
-    --tab-active-bg: rgba(0,0,0,0.07);
-    --tab-active-border: rgba(0,0,0,0.1);
-    --input-bg: #ffffff;
-    --secondary-text: #666;
-    --accent-color: #007aff;
+    --bg-color: #F8FAFC;
+    --text-color: #0F172A;
+    --navbar-bg: rgba(248, 250, 252, 0.92);
+    --border-color: rgba(15, 23, 42, 0.08);
+    --card-bg: #FFFFFF;
+    --tab-inactive: #64748B;
+    --tab-hover-bg: rgba(79, 70, 229, 0.06);
+    --tab-active-bg: rgba(79, 70, 229, 0.10);
+    --tab-active-border: rgba(79, 70, 229, 0.25);
+    --input-bg: #FFFFFF;
+    --secondary-text: #475569;
+    --accent-color: #4F46E5;
+    --hover-bg: #F1F5F9;
 }
 
 [data-theme="dark"] {
-    --bg-color: #0d1117;
-    --text-color: #c9d1d9;
-    --navbar-bg: rgba(22, 27, 34, 0.9);
-    --border-color: rgba(240, 246, 252, 0.1);
-    --card-bg: #161b22;
-    --tab-inactive: #8b949e;
-    --tab-hover-bg: rgba(240, 246, 252, 0.1);
-    --tab-active-bg: rgba(240, 246, 252, 0.15);
-    --tab-active-border: rgba(240, 246, 252, 0.2);
-    --input-bg: #0d1117;
-    --secondary-text: #8b949e;
+    --bg-color: #0B1120;
+    --text-color: #F8FAFC;
+    --navbar-bg: rgba(11, 17, 32, 0.92);
+    --border-color: rgba(248, 250, 252, 0.10);
+    --card-bg: #111827;
+    --tab-inactive: #94A3B8;
+    --tab-hover-bg: rgba(99, 102, 241, 0.14);
+    --tab-active-bg: rgba(99, 102, 241, 0.22);
+    --tab-active-border: rgba(99, 102, 241, 0.35);
+    --input-bg: #1E293B;
+    --secondary-text: #94A3B8;
+    --accent-color: #6366F1;
+    --hover-bg: #1E293B;
 }
 
 html, body {
