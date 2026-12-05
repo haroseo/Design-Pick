@@ -57,7 +57,6 @@ class ColorPalette {
         this.favorites = [];
         this.activeFilter = 'all';
         this.mySearchQuery = '';
-        this.adminClicks = 0;
         this.audioCtx = null;
         this.fontLoaded = new Set();
 
@@ -67,14 +66,7 @@ class ColorPalette {
         // URL 라우팅 감지
         window.addEventListener('hashchange', () => this.handleRouting());
 
-        this.initSupabase();
         this.init();
-    }
-
-    initSupabase() {
-        if (typeof supabase !== 'undefined' && !this.supabase) {
-            this.supabase = supabase.createClient('https://zluewlatcfawndimssmo.supabase.co', 'sb_publishable_9Kam_Ta3YaYropYmUhU8OA__2TESf0S');
-        }
     }
 
     init() {
@@ -179,28 +171,8 @@ class ColorPalette {
             });
         });
 
-        // 비밀 관리자 모드 트리거
-        document.getElementById('myPalTitle')?.addEventListener('click', () => {
-            this.adminClicks++;
-            clearTimeout(this.adminTimer);
-            if (this.adminClicks >= 5) {
-                this.openAdminDashboard();
-                this.adminClicks = 0;
-            } else {
-                this.adminTimer = setTimeout(() => { this.adminClicks = 0; }, 5000);
-            }
-        });
-        document.getElementById('closeAdminBtn')?.addEventListener('click', () => {
-            document.getElementById('adminModal')?.classList.remove('show');
-            if (this.supabase && this.feedbackChannel) {
-                this.supabase.removeChannel(this.feedbackChannel);
-                this.feedbackChannel = null;
-            }
-        });
-
         document.getElementById('closeDetailBtn')?.addEventListener('click', () => this.closeColorDetail());
         
-        this.initFeedbackUI();
         this.initFonts();
         this.renderFonts();
     }
@@ -1136,34 +1108,6 @@ class ColorPalette {
 
     showToast(message) { if(!this.toast) return; this.toast.textContent = message; this.toast.classList.add('show'); clearTimeout(this._toastTimer); this._toastTimer = setTimeout(() => this.toast.classList.remove('show'), 2200); }
 
-    initFeedbackUI() {
-        const fab = document.getElementById('fabFeedback'); if (fab) fab.onclick = () => this.openFeedbackModal();
-        const closeBtn = document.getElementById('closeFeedbackBtn'); if (closeBtn) closeBtn.onclick = () => document.getElementById('feedbackModal')?.classList.remove('show');
-        const cancelBtn = document.getElementById('btnCancelFb'); if (cancelBtn) cancelBtn.onclick = () => document.getElementById('feedbackModal')?.classList.remove('show');
-        const submitBtn = document.getElementById('btnSubmitFb');
-        if (submitBtn) {
-            submitBtn.onclick = async () => {
-                const textEl = document.getElementById('fbText'); const rating = this.currentRating || 5;
-                const rawText = textEl?.value ? textEl.value.trim() : '';
-                if (!rawText) return this.showToast('내용을 입력해주세요.');
-                if (rawText.length > 1000) return this.showToast('피드백은 1000자 이내로 입력해주세요.');
-                const text = this.sanitizeInput(rawText);
-                this.showToast('피드백이 전송되었습니다. 감사합니다!');
-                document.getElementById('feedbackModal')?.classList.remove('show');
-                if (textEl) textEl.value = '';
-                if (this.supabase) await this.supabase.from('feedbacks').insert([{ rating: parseInt(rating), text, created_at: new Date() }]);
-                else { const fbs = JSON.parse(localStorage.getItem('designpick_feedbacks') || '[]'); fbs.push({ rating: parseInt(rating), text, date: new Date() }); localStorage.setItem('designpick_feedbacks', JSON.stringify(fbs)); }
-            };
-        }
-        const stars = document.querySelectorAll('.rating-star');
-        stars.forEach(s => {
-            s.onclick = () => {
-                const val = s.dataset.rating; this.currentRating = val;
-                stars.forEach(star => star.classList.toggle('active', parseInt(star.dataset.rating) <= parseInt(val)));
-            };
-        });
-    }
-    openFeedbackModal() { document.getElementById('feedbackModal')?.classList.add('show'); }
     openBrandResourceModal() { document.getElementById('brandResourceModal')?.classList.add('show'); }
 
     initFonts() { const playground = document.getElementById('fontPlayground'); if (playground) playground.addEventListener('input', (e) => { const text = e.target.value; document.querySelectorAll('.font-preview-text').forEach(el => el.textContent = text || el.dataset.original); }); }
@@ -1177,31 +1121,6 @@ class ColorPalette {
         }).join('');
     }
     copyFontStack(family) { const stack = `font-family: ${family};`; navigator.clipboard.writeText(stack).then(() => this.showToast(this.lang === 'kr' ? '폰트 스택이 복사되었습니다.' : 'Font stack copied.')); }
-
-    openAdminDashboard() { document.getElementById('adminAuthModal')?.classList.add('show'); }
-    verifyAdmin() {
-        const pw = document.getElementById('adminPassword')?.value;
-        if (pw === 'rgb') {
-            document.getElementById('adminAuthModal')?.classList.remove('show');
-            const modal = document.getElementById('adminModal');
-            if (modal) {
-                this.renderAdminFeedbacks(); modal.classList.add('show'); this.showToast('실시간 동기화 활성화됨');
-                if (this.supabase) {
-                    this.feedbackChannel = this.supabase.channel('admin-feedbacks').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'feedbacks' }, () => { this.renderAdminFeedbacks(); this.showToast('새로운 피드백! 🔔'); }).subscribe();
-                }
-            }
-        } else this.showToast('비밀번호가 틀렸습니다.');
-    }
-    async renderAdminFeedbacks() {
-        const list = document.getElementById('adminFeedbackList'); if (!list) return;
-        list.innerHTML = '<div style="text-align:center; padding:40px; color:#888;">데이터를 불러오는 중...</div>';
-        let feedbacks = [];
-        if (this.supabase) { const { data, error } = await this.supabase.from('feedbacks').select('*').order('created_at', { ascending: false }); if (!error) feedbacks = data; }
-        else feedbacks = JSON.parse(localStorage.getItem('designpick_feedbacks') || '[]').reverse();
-        if (feedbacks.length === 0) { list.innerHTML = '<div style="text-align:center; padding:40px; color:#888;">수집된 피드백이 없습니다.</div>'; return; }
-        list.innerHTML = feedbacks.map(f => `<div class="admin-fb-item"><div class="admin-fb-meta"><span class="admin-fb-rating">${'★'.repeat(f.rating)}</span><span class="admin-fb-date">${new Date(f.created_at || f.date).toLocaleString()}</span></div><div class="admin-fb-text">${this.sanitizeInput(f.text)}</div></div>`).join('');
-    }
-    exportFeedbacks() { const fbs = localStorage.getItem('designpick_feedbacks') || '[]'; const blob = new Blob([fbs], { type: 'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `designpick_feedbacks_${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); this.showToast('데이터를 다운로드합니다.'); }
 
     /* ─── Theme Management ─── */
     initTheme() {
@@ -1274,8 +1193,6 @@ window.addEventListener('DOMContentLoaded', () => {
         console.error(err);
     }
 });
-
-
 
 function convertQwertyToKorean(englishText) {
     if (!englishText) return '';
@@ -1419,7 +1336,3 @@ function findSimilarColors(r, g, b, count = 8) {
     
     return distances.sort((a, b) => a.distance - b.distance).slice(0, count);
 }
-
-
-
-
