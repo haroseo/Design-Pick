@@ -177,9 +177,6 @@
         <symbol id="icon-guide" viewBox="0 0 24 24" fill="currentColor">
             <path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/>
         </symbol>
-        <symbol id="icon-feedback" viewBox="0 0 24 24" fill="currentColor">
-            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
-        </symbol>
         <symbol id="icon-user-default" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="12" fill="#D9D9D9"/>
             <path d="M12 12C14.2091 12 16 10.2091 16 8C16 5.79086 14.2091 4 12 4C9.79086 4 8 5.79086 8 8C8 10.2091 9.79086 12 12 12Z" fill="white"/>
@@ -928,29 +925,6 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="adminAuthModal">
-        <div class="modal-content admin-modal" style="max-width:320px; padding:32px">
-            <h3 class="modal-title" style="font-size:20px">보안 인증</h3>
-            <p class="modal-desc">관리자 비밀번호를 입력하세요.</p>
-            <input type="password" id="adminPassword" placeholder="비밀번호 입력" style="width:100%; padding:14px; border-radius:12px; border:1px solid #eee; background:#f8f8fa; margin-bottom:20px; text-align:center">
-            <div class="fb-actions-v2">
-                <button class="btn btn-reset-v2" onclick="document.getElementById('adminAuthModal').classList.remove('show')">취소</button>
-                <button class="btn btn-submit-v2" onclick="app.verifyAdmin()">확인</button>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal-overlay" id="adminModal">
-        <div class="modal-content admin-modal">
-            <h3 class="modal-title">관리자 대시보드</h3>
-            <p class="modal-desc">수집된 사용자 피드백 목록입니다.</p>
-            <div id="adminFeedbackList" class="admin-fb-list"></div>
-            <div class="modal-footer-actions" style="margin-top:20px">
-                <button class="btn btn-copy" onclick="app.exportFeedbacks()">데이터 추출 (JSON)</button>
-                <button class="btn btn-reset" id="closeAdminBtn">닫기</button>
-            </div>
-        </div>
-    </div>
 
     
     
@@ -969,10 +943,6 @@
                         <svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.87 1.52 2.34 1.07 2.91.83.1-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.92 0-1.11.38-2 1.03-2.71-.1-.25-.45-1.29.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33.85 0 1.71.11 2.5.33 1.91-1.29 2.75-1.02 2.75-1.02.55 1.35.2 2.39.1 2.64.65.71 1.03 1.6 1.03 2.71 0 3.82-2.34 4.66-4.57 4.91.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2z"/></svg>
                         <span>GITHUB</span>
                     </a>
-                    <button type="button" class="social-link" onclick="app.openFeedbackModal()" title="Feedback">
-                        <svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z"/></svg>
-                        <span data-i18n="footer_feedback">FEEDBACK</span>
-                    </button>
                     <button type="button" class="social-link" onclick="app.openBrandResourceModal()" title="Brand Assets">
                         <svg style="width:16px;height:16px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
                         <span data-i18n="footer_brand_center">BRAND ASSETS</span>
@@ -1126,7 +1096,6 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="data.js?v=31"></script>
     <script src="colors-6000.js?v=31"></script>
     <script src="script.js?v=31"></script>
